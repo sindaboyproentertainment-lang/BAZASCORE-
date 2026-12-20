@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAZASCORE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
+header{background:#101f32;padding:22px 16px;border-bottom:2px solid #13d68b}
+.logo{font-size:29px;font-weight:bold;color:#13d68b}
+.sub{color:#aab8c8;font-size:13px;margin-top:5px}
+main{padding:16px;max-width:650px;margin:auto}
+h2{font-size:19px}
+.card{background:#12243a;border:1px solid #263c55;border-radius:12px;padding:16px;margin:15px 0}
+.tag{color:#13d68b;font-size:12px;font-weight:bold}
+input,select{width:100%;padding:13px;margin:8px 0;background:#071727;color:white;border:1px solid #38516b;border-radius:8px;font-size:15px}
+button{width:100%;padding:14px;background:#13d68b;color:#061426;border:0;border-radius:8px;font-weight:bold;font-size:16px;margin-top:10px}
+button:active{opacity:.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{color:#aab8c8;font-size:13px}
+footer{text-align:center;color:#8293a6;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">⚽ BAZASCORE</div>
+<div class="sub">AI FOOTBALL ANALYSIS & ODDS TIPS</div>
+</header>
+<main>
+<div class="card">
+<span class="tag">KARIBU BAZASCORE</span>
+<h2>Uchambuzi wa soka kwa akili ya AI</h2>
+<p class="small">Pata uchambuzi wa mechi, takwimu na mapendekezo ya odds.</p>
+</div>
+
+<h2>📊 AI MATCH ANALYSIS</h2>
+<div class="card">
+<label>Timu ya nyumbani</label>
+<input id="home" placeholder="Mfano: Yanga SC">
+<label>Timu ya ugenini</label>
+<input id="away" placeholder="Mfano: Simba SC">
+<label>Aina ya uchambuzi</label>
+<select id="market">
+<option>1X2 - Matokeo ya mechi</option>
+<option>Over / Under 2.5</option>
+<option>Both Teams To Score</option>
+<option>Double Chance</option>
+<option>Correct Score</option>
+</select>
+<button onclick="analyze()">CHAMBUA MECHI</button>
+<div id="result" class="small"></div>
+</div>
+
+<h2>💎 PREMIUM ODDS</h2>
+<div class="card">
+<span class="tag">VIP TIPS</span>
+<h3>Utabiri wa kulipia</h3>
+<p class="small">Uchambuzi wa kina na mapendekezo ya mechi kwa wanachama waliolipia.</p>
+<button onclick="alert('Mfumo wa malipo utaunganishwa katika hatua inayofuata.')">JIUNGE VIP</button>
+</div>
+
+<h2>💳 MALIPO</h2>
+<div class="card">
+<p>Huduma ya malipo kupitia HaloPesa</p>
+<h3>0625007469</h3>
+<p class="small">Jina: Sindaigaye Pastory</p>
+<p class="small">Malipo yatathibitishwa kupitia mfumo salama kabla ya kufungua huduma za VIP.</p>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>🤖 AI</h3>
+<p class="small">Match Analysis</p>
+</div>
+<div class="card">
+<h3>⚽ ODDS</h3>
+<p class="small">Premium Tips</p>
+</div>
+</div>
+</main>
+<footer>BAZASCORE © 2026 | Football Analysis Platform</footer>
+
+<script>
+function analyze(){
+let h=document.getElementById('home').value.trim();
+let a=document.getElementById('away').value.trim();
+let m=document.getElementById('market').value;
+let r=document.getElementById('result');
+if(!h||!a){
+r.innerHTML="Tafadhali ingiza majina ya timu zote mbili.";
+return;
+}
+r.innerHTML="Mechi imepokelewa: "+h+" vs "+a+
+"<br>Aina: "+m+
+"<br><br>Muonekano wa mfumo umeandaliwa. Injini halisi ya AI itaunganishwa hatua inayofuata.";
+}
+</script>
+</body>
+</html>
