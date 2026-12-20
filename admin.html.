@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAZASCORE ADMIN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080f1c;color:white;font-family:Arial}
+header{background:#14243a;padding:22px;border-bottom:2px solid #d6ad45}
+h1{color:#e6bd55;margin:0}
+main{padding:16px;max-width:650px;margin:auto}
+.card{background:#14243a;padding:17px;border-radius:12px;margin:15px 0}
+input,select{width:100%;padding:13px;margin:8px 0;background:#091626;color:white;border:1px solid #40536b;border-radius:7px}
+button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;border:0;border-radius:8px;margin-top:10px}
+.small{font-size:12px;color:#aab8c8}
+.item{padding:12px;border-bottom:1px solid #40536b}
+</style>
+</head>
+<body>
+<header>
+<h1>BAZASCORE</h1>
+<p>ADMIN DASHBOARD</p>
+</header>
+<main>
+<div class="card">
+<h2>⚽ Ongeza mechi</h2>
+<input id="league" placeholder="Jina la ligi">
+<input id="home" placeholder="Timu ya nyumbani">
+<input id="away" placeholder="Timu ya ugenini">
+<input id="date" type="datetime-local">
+<select id="market">
+<option>1X2</option>
+<option>Over 2.5</option>
+<option>Under 2.5</option>
+<option>Both Teams To Score</option>
+<option>Double Chance</option>
+</select>
+<input id="odds" type="number" step="0.01" placeholder="Odds">
+<button onclick="addMatch()">HIFADHI MECHI</button>
+</div>
+
+<div class="card">
+<h2>💎 Premium</h2>
+<input id="price" type="number" placeholder="Bei ya Premium (TZS)">
+<button onclick="savePrice()">WEKA BEI</button>
+<p id="priceView" class="small"></p>
+</div>
+
+<div class="card">
+<h2>📋 Mechi zilizoongezwa</h2>
+<div id="matches">Hakuna mechi bado.</div>
+</div>
+
+<p class="small">BAZASCORE ADMIN | Mfumo wa maandalizi</p>
+</main>
+<script>
+let matches=[];
+function addMatch(){
+let league=document.getElementById('league').value.trim();
+let home=document.getElementById('home').value.trim();
+let away=document.getElementById('away').value.trim();
+let date=document.getElementById('date').value;
+let market=document.getElementById('market').value;
+let odds=document.getElementById('odds').value;
+if(!league||!home||!away||!date||!odds||Number(odds)<=1){
+alert('Jaza taarifa zote kwa usahihi.');
+return;
+}
+matches.push({league,home,away,date,market,odds});
+document.getElementById('matches').innerHTML=matches.map(m=>
+'<div class="item"><b>'+m.home+' vs '+m.away+'</b><br>'+
+m.league+' | '+m.market+' | Odds: '+m.odds+
+'<br>'+m.date+'</div>').join('');
+}
+function savePrice(){
+let p=Number(document.getElementById('price').value);
+if(p<=0){alert('Weka bei sahihi');return;}
+document.getElementById('priceView').innerText='Bei uliyoweka: TZS '+p.toLocaleString();
+}
+</script>
+</body>
+</html>
