@@ -3,242 +3,379 @@
 <html lang="sw">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BAZASCORE ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080f1c;color:white;font-family:Arial}
-header{background:#14243a;padding:22px;border-bottom:2px solid #d6ad45}
-h1{color:#e6bd55;margin:0}
-main{padding:16px;max-width:650px;margin:auto}
-.card{background:#14243a;padding:17px;border-radius:12px;margin:15px 0}
-input,select{width:100%;padding:13px;margin:8px 0;background:#091626;color:white;border:1px solid #40536b;border-radius:7px}
-button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;border:0;border-radius:8px;margin-top:10px}
-.small{font-size:12px;color:#aab8c8}
-.item{padding:12px;border-bottom:1px solid #40536b}
-#app{display:none}
-#recoveryBox{display:none}
+body{
+ margin:0;
+ background:#080f1c;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#14243a;
+ padding:20px;
+ border-bottom:2px solid #d6ad45;
+}
+h1{color:#e7bd55;margin:0}
+.container{padding:18px;max-width:700px;margin:auto}
+.card{
+ background:#14243a;
+ padding:18px;
+ border-radius:12px;
+ margin-bottom:18px;
+}
+input,select,button{
+ width:100%;
+ padding:13px;
+ margin:8px 0;
+ border-radius:7px;
+ border:1px solid #40516a;
+ font-size:15px;
+}
+input,select{background:#091522;color:white}
+button{
+ background:#d6ad45;
+ color:#111;
+ font-weight:bold;
+ border:0;
+ cursor:pointer;
+}
+.secondary{background:#29415e;color:white}
+.message{color:#ffd36a;font-size:14px}
+.match{
+ background:#091522;
+ padding:13px;
+ border-radius:8px;
+ margin:10px 0;
+}
+.hidden{display:none}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>BAZASCORE</h1>
-<p>ADMIN DASHBOARD</p>
+<h1>BAZASCORE ADMIN</h1>
+<p>Usimamizi wa mechi na odds</p>
 </header>
-<main>
+
+<div class="container">
+
 <div class="card" id="loginBox">
-<h2>Ingia Admin</h2>
-<input id="email" type="email" placeholder="Email ya Admin">
-<input id="password" type="password" placeholder="Password">
+<h2>INGIA ADMIN</h2>
+
+<input id="email" type="email"
+placeholder="Email yako">
+
+<input id="password" type="password"
+placeholder="Password">
+
 <button onclick="login()">INGIA</button>
-<button onclick="resetPassword()">SAHAU PASSWORD?</button>
-<p id="loginMsg" class="small"></p>
+
+<button class="secondary"
+onclick="forgotPassword()">SAHAU PASSWORD?</button>
+
+<p class="message" id="loginMsg"></p>
 </div>
 
-<div class="card" id="recoveryBox">
-<h2>Badilisha Password</h2>
-<input id="newPassword" type="password" placeholder="Password mpya">
-<input id="confirmPassword" type="password" placeholder="Rudia password mpya">
-<button onclick="updatePassword()">HIFADHI PASSWORD MPYA</button>
-<p id="recoveryMsg" class="small"></p>
+<div class="card hidden" id="recoveryBox">
+<h2>BADILISHA PASSWORD</h2>
+<input id="newPassword" type="password"
+placeholder="Password mpya">
+<button onclick="updatePassword()">HIFADHI PASSWORD</button>
+<p class="message" id="recoveryMsg"></p>
 </div>
 
-<div id="app">
+<div class="hidden" id="app">
+
 <div class="card">
-<h2>⚽ Ongeza mechi</h2>
-<input id="league" placeholder="Jina la ligi">
-<input id="home" placeholder="Timu ya nyumbani">
-<input id="away" placeholder="Timu ya ugenini">
+<h2>ONGEZA MECHI</h2>
+
+<input id="competition"
+placeholder="Ligi / Mashindano">
+
+<input id="home"
+placeholder="Timu ya nyumbani">
+
+<input id="away"
+placeholder="Timu ya ugenini">
+
+<label>Tarehe na muda wa mechi</label>
 <input id="date" type="datetime-local">
+
 <select id="market">
 <option value="1X2">1X2</option>
 <option value="Over 2.5">Over 2.5</option>
 <option value="Under 2.5">Under 2.5</option>
 <option value="Both Teams To Score">Both Teams To Score</option>
 <option value="Double Chance">Double Chance</option>
+<option value="Other">Other</option>
 </select>
-<input id="selection" placeholder="Chaguo la ubashiri (mfano 1, X, 2)">
-<input id="odds" type="number" step="0.01" placeholder="Odds">
-<button onclick="addMatch()">HIFADHI MECHI NA ODDS</button>
-<p id="saveMsg" class="small"></p>
-</div>
-<div class="card">
-<h2>💎 Premium</h2>
-<input id="price" type="number" placeholder="Bei ya Premium (TZS)">
-<button onclick="savePrice()">WEKA BEI</button>
-<p id="priceView" class="small"></p>
-</div>
-<div class="card">
-<h2>📋 Mechi zilizohifadhiwa</h2>
-<div id="matches">Inapakia...</div>
-</div>
-<button onclick="logout()">TOKA KWENYE AKAUNTI</button>
-<p class="small">BAZASCORE ADMIN</p>
-</div>
-</main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<input id="selection"
+placeholder="Prediction / Chaguo">
+
+<input id="odds" type="number"
+step="0.01" placeholder="Odds">
+
+<button onclick="addMatch()">HIFADHI MECHI</button>
+
+<p class="message" id="addMsg"></p>
+</div>
+
+<div class="card">
+<h2>MECHI ZILIZOHIFADHIWA</h2>
+<button class="secondary" onclick="loadMatches()">REFRESH MECHI</button>
+<div id="matchesList"></div>
+</div>
+
+<button onclick="logout()">TOKA KWENYE ADMIN</button>
+
+</div>
+</div>
+
 <script>
-const SUPABASE_URL = "https://doetyuonpnmlvhtpxppe.supabase.co";
-const SUPABASE_KEY = "sb_publishable_1eJR8zFqOIXnMlshBI3gdA_NYgNKKIh";
+const SUPABASE_URL =
+"https://doetyuonpnmlvhtpxppe.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_1eJR8zFqOIXnMlshBI3gdA_NYgNKKIh";
 
 const db = window.supabase.createClient(
 SUPABASE_URL,
 SUPABASE_KEY
 );
 
-async function checkAdmin(){
-const {data:{session}}=await db.auth.getSession();
-if(!session){
-document.getElementById("loginBox").style.display="block";
-document.getElementById("app").style.display="none";
-return;
-}
-const {data,error}=await db.from("profiles")
-.select("is_admin").eq("id",session.user.id).single();
-if(error||!data||data.is_admin!==true){
-document.getElementById("loginMsg").innerText="Akaunti hii haina ruhusa ya Admin.";
-await db.auth.signOut();
-return;
-}
-document.getElementById("loginBox").style.display="none";
-document.getElementById("recoveryBox").style.display="none";
-document.getElementById("app").style.display="block";
-loadMatches();
-}
-
 async function login(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const msg=document.getElementById("loginMsg");
-msg.innerText="Inajaribu kuingia...";
-const {error}=await db.auth.signInWithPassword({email,password});
-if(error){msg.innerText="Imeshindikana: "+error.message;return;}
-await checkAdmin();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+
+ if(!email || !password){
+  msg.innerText="Weka email na password.";
+  return;
+ }
+
+ msg.innerText="Inaingia...";
+
+ const {error}=await db.auth.signInWithPassword({
+  email,password
+ });
+
+ if(error){
+  msg.innerText="Tatizo: "+error.message;
+  return;
+ }
+
+ await checkAdmin();
 }
 
-async function resetPassword(){
-const email=document.getElementById("email").value.trim();
-const msg=document.getElementById("loginMsg");
-if(!email){
-msg.innerText="Weka email yako kwanza.";
-return;
+async function checkAdmin(){
+ const msg=document.getElementById("loginMsg");
+
+ const {data:{session}}=await db.auth.getSession();
+
+ if(!session){
+  showLogin();
+  return;
+ }
+
+ msg.innerText="Inakagua ruhusa za Admin...";
+
+ const {data,error}=await db
+ .from("profiles")
+ .select("is_admin")
+ .eq("id",session.user.id)
+ .maybeSingle();
+
+ if(error){
+  msg.innerText="Tatizo la database: "+error.message;
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  return;
+ }
+
+ if(!data){
+  msg.innerText="Profile ya akaunti hii haijapatikana.";
+  return;
+ }
+
+ if(data.is_admin!==true){
+  msg.innerText="Akaunti hii haina ruhusa ya Admin.";
+  await db.auth.signOut();
+  return;
+ }
+
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("recoveryBox").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+
+ loadMatches();
 }
-msg.innerText="Inatuma link...";
-const {error}=await db.auth.resetPasswordForEmail(email,{
-redirectTo:"https://sindaboyproentertainment-lang.github.io/BAZASCORE-/admin.html"
-});
-if(error){
-msg.innerText="Imeshindikana: "+error.message;
-return;
-}
-msg.innerText="Angalia Gmail yako kwa link ya kubadilisha password.";
+
+async function forgotPassword(){
+ const email=document.getElementById("email").value.trim();
+ const msg=document.getElementById("loginMsg");
+
+ if(!email){
+  msg.innerText="Andika email kwanza.";
+  return;
+ }
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:window.location.origin+
+  window.location.pathname
+ });
+
+ msg.innerText=error?
+ "Tatizo: "+error.message:
+ "Angalia email yako kwa link ya kubadilisha password.";
 }
 
 async function updatePassword(){
-const password=document.getElementById("newPassword").value;
-const confirm=document.getElementById("confirmPassword").value;
-const msg=document.getElementById("recoveryMsg");
-if(password.length<8){
-msg.innerText="Password iwe na herufi au namba zisizopungua 8.";
-return;
-}
-if(password!==confirm){
-msg.innerText="Password mbili hazifanani.";
-return;
-}
-msg.innerText="Inahifadhi password mpya...";
-const {error}=await db.auth.updateUser({password:password});
-if(error){
-msg.innerText="Imeshindikana: "+error.message;
-return;
-}
-msg.innerText="Password imebadilishwa.";
-await checkAdmin();
-}
+ const password=document.getElementById("newPassword").value;
+ const msg=document.getElementById("recoveryMsg");
 
-function showRecovery(){
-document.getElementById("loginBox").style.display="none";
-document.getElementById("app").style.display="none";
-document.getElementById("recoveryBox").style.display="block";
-}
+ if(password.length<6){
+  msg.innerText="Password iwe na herufi angalau 6.";
+  return;
+ }
 
-async function logout(){
-await db.auth.signOut();
-location.reload();
+ const {error}=await db.auth.updateUser({
+  password:password
+ });
+
+ if(error){
+  msg.innerText="Tatizo: "+error.message;
+  return;
+ }
+
+ msg.innerText="Password imebadilishwa. Ingia tena.";
 }
 
 async function addMatch(){
-const league=document.getElementById("league").value.trim();
-const home=document.getElementById("home").value.trim();
-const away=document.getElementById("away").value.trim();
-const date=document.getElementById("date").value;
-const market=document.getElementById("market").value;
-const selection=document.getElementById("selection").value.trim();
-const odds=Number(document.getElementById("odds").value);
-const msg=document.getElementById("saveMsg");
-if(!league||!home||!away||!date||!selection||!Number.isFinite(odds)||odds<=1){
-msg.innerText="Jaza taarifa zote kwa usahihi.";
-return;
-}
-msg.innerText="Inahifadhi mechi...";
-const {data:match,error:matchError}=await db.from("matches")
-.insert({competition:league,home_team:home,away_team:away,kickoff_at:new Date(date).toISOString()})
-.select().single();
-if(matchError){msg.innerText="Hitilafu: "+matchError.message;return;}
-const {error:tipError}=await db.from("tips").insert({
-match_id:match.id,market:market,selection:selection,odds:odds,is_published:false
-});
-if(tipError){msg.innerText="Mechi imehifadhiwa lakini odds hazijahifadhiwa: "+tipError.message;await loadMatches();return;}
-msg.innerText="Mechi na odds zimehifadhiwa!";
-document.getElementById("league").value="";
-document.getElementById("home").value="";
-document.getElementById("away").value="";
-document.getElementById("date").value="";
-document.getElementById("selection").value="";
-document.getElementById("odds").value="";
-loadMatches();
+ const msg=document.getElementById("addMsg");
+
+ const competition=document.getElementById("competition").value.trim();
+ const home=document.getElementById("home").value.trim();
+ const away=document.getElementById("away").value.trim();
+ const date=document.getElementById("date").value;
+ const market=document.getElementById("market").value;
+ const selection=document.getElementById("selection").value.trim();
+ const odds=parseFloat(document.getElementById("odds").value);
+
+ if(!competition||!home||!away||!date||!selection||!odds||odds<=1){
+  msg.innerText="Jaza taarifa zote. Odds lazima iwe zaidi ya 1.";
+  return;
+ }
+
+ msg.innerText="Inahifadhi mechi...";
+
+ const {data:match,error:matchError}=await db
+ .from("matches")
+ .insert([{
+  competition:competition,
+  home_team:home,
+  away_team:away,
+  kickoff_at:new Date(date).toISOString()
+ }])
+ .select()
+ .single();
+
+ if(matchError){
+  msg.innerText="Tatizo la kuhifadhi mechi: "+matchError.message;
+  return;
+ }
+
+ const {error:tipError}=await db
+ .from("tips")
+ .insert([{
+  match_id:match.id,
+  market:market,
+  selection:selection,
+  odds:odds,
+  is_published:false
+ }]);
+
+ if(tipError){
+  msg.innerText="Mechi imehifadhiwa lakini odds hazijahifadhiwa: "+tipError.message;
+  return;
+ }
+
+ msg.innerText="Mechi na odds zimehifadhiwa!";
+
+ document.getElementById("competition").value="";
+ document.getElementById("home").value="";
+ document.getElementById("away").value="";
+ document.getElementById("date").value="";
+ document.getElementById("selection").value="";
+ document.getElementById("odds").value="";
+
+ loadMatches();
 }
 
 async function loadMatches(){
-const box=document.getElementById("matches");
-box.innerText="Inapakia mechi...";
-const {data,error}=await db.from("matches")
-.select("home_team,away_team,competition,kickoff_at")
-.order("kickoff_at",{ascending:true});
-if(error){box.innerText="Imeshindikana kupakia: "+error.message;return;}
-if(!data||data.length===0){box.innerText="Hakuna mechi zilizohifadhiwa bado.";return;}
-box.innerHTML="";
-data.forEach(m=>{
-const item=document.createElement("div");
-item.className="item";
-const title=document.createElement("b");
-title.textContent=m.home_team+" vs "+m.away_team;
-const detail=document.createElement("p");
-detail.textContent=m.competition+" | "+new Date(m.kickoff_at).toLocaleString();
-item.append(title,detail);
-box.appendChild(item);
-});
+ const list=document.getElementById("matchesList");
+ list.innerHTML="Inapakia mechi...";
+
+ const {data,error}=await db
+ .from("matches")
+ .select("id,home_team,away_team,competition,kickoff_at")
+ .order("kickoff_at",{ascending:true});
+
+ if(error){
+  list.innerHTML="Tatizo: "+error.message;
+  return;
+ }
+
+ if(!data||data.length===0){
+  list.innerHTML="Bado hakuna mechi zilizohifadhiwa.";
+  return;
+ }
+
+ list.innerHTML="";
+
+ data.forEach(match=>{
+  const item=document.createElement("div");
+  item.className="match";
+
+  const title=document.createElement("strong");
+  title.textContent=match.home_team+" VS "+match.away_team;
+
+  const league=document.createElement("p");
+  league.textContent=match.competition;
+
+  const date=document.createElement("p");
+  date.textContent=new Date(match.kickoff_at).toLocaleString();
+
+  item.append(title,league,date);
+  list.appendChild(item);
+ });
 }
 
-function savePrice(){
-const p=Number(document.getElementById("price").value);
-if(p<=0){alert("Weka bei sahihi");return;}
-document.getElementById("priceView").innerText=
-"Bei uliyoweka: TZS "+p.toLocaleString()+" (bado haijahifadhiwa kwenye database)";
+async function logout(){
+ await db.auth.signOut();
+ showLogin();
+}
+
+function showLogin(){
+ document.getElementById("app").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
 }
 
 db.auth.onAuthStateChange((event,session)=>{
-if(event==="PASSWORD_RECOVERY"){
-showRecovery();
-}
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("recoveryBox").classList.remove("hidden");
+ }
 });
 
-if(window.location.hash.includes("type=recovery")){
-showRecovery();
-}else{
 checkAdmin();
-}
 </script>
+
 </body>
 </html>
