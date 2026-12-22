@@ -17,6 +17,7 @@ button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;bo
 .small{font-size:12px;color:#aab8c8}
 .item{padding:12px;border-bottom:1px solid #40536b}
 #app{display:none}
+#recoveryBox{display:none}
 </style>
 </head>
 <body>
@@ -30,8 +31,18 @@ button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;bo
 <input id="email" type="email" placeholder="Email ya Admin">
 <input id="password" type="password" placeholder="Password">
 <button onclick="login()">INGIA</button>
+<button onclick="resetPassword()">SAHAU PASSWORD?</button>
 <p id="loginMsg" class="small"></p>
 </div>
+
+<div class="card" id="recoveryBox">
+<h2>Badilisha Password</h2>
+<input id="newPassword" type="password" placeholder="Password mpya">
+<input id="confirmPassword" type="password" placeholder="Rudia password mpya">
+<button onclick="updatePassword()">HIFADHI PASSWORD MPYA</button>
+<p id="recoveryMsg" class="small"></p>
+</div>
+
 <div id="app">
 <div class="card">
 <h2>⚽ Ongeza mechi</h2>
@@ -65,6 +76,7 @@ button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;bo
 <p class="small">BAZASCORE ADMIN</p>
 </div>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://doetyuonpnmlvhtpxppe.supabase.co";
@@ -90,6 +102,7 @@ await db.auth.signOut();
 return;
 }
 document.getElementById("loginBox").style.display="none";
+document.getElementById("recoveryBox").style.display="none";
 document.getElementById("app").style.display="block";
 loadMatches();
 }
@@ -102,6 +115,52 @@ msg.innerText="Inajaribu kuingia...";
 const {error}=await db.auth.signInWithPassword({email,password});
 if(error){msg.innerText="Imeshindikana: "+error.message;return;}
 await checkAdmin();
+}
+
+async function resetPassword(){
+const email=document.getElementById("email").value.trim();
+const msg=document.getElementById("loginMsg");
+if(!email){
+msg.innerText="Weka email yako kwanza.";
+return;
+}
+msg.innerText="Inatuma link...";
+const {error}=await db.auth.resetPasswordForEmail(email,{
+redirectTo:"https://sindaboyproentertainment-lang.github.io/BAZASCORE-/admin.html"
+});
+if(error){
+msg.innerText="Imeshindikana: "+error.message;
+return;
+}
+msg.innerText="Angalia Gmail yako kwa link ya kubadilisha password.";
+}
+
+async function updatePassword(){
+const password=document.getElementById("newPassword").value;
+const confirm=document.getElementById("confirmPassword").value;
+const msg=document.getElementById("recoveryMsg");
+if(password.length<8){
+msg.innerText="Password iwe na herufi au namba zisizopungua 8.";
+return;
+}
+if(password!==confirm){
+msg.innerText="Password mbili hazifanani.";
+return;
+}
+msg.innerText="Inahifadhi password mpya...";
+const {error}=await db.auth.updateUser({password:password});
+if(error){
+msg.innerText="Imeshindikana: "+error.message;
+return;
+}
+msg.innerText="Password imebadilishwa.";
+await checkAdmin();
+}
+
+function showRecovery(){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("app").style.display="none";
+document.getElementById("recoveryBox").style.display="block";
 }
 
 async function logout(){
@@ -168,7 +227,18 @@ if(p<=0){alert("Weka bei sahihi");return;}
 document.getElementById("priceView").innerText=
 "Bei uliyoweka: TZS "+p.toLocaleString()+" (bado haijahifadhiwa kwenye database)";
 }
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="PASSWORD_RECOVERY"){
+showRecovery();
+}
+});
+
+if(window.location.hash.includes("type=recovery")){
+showRecovery();
+}else{
 checkAdmin();
+}
 </script>
 </body>
 </html>
