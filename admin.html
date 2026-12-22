@@ -16,6 +16,7 @@ input,select{width:100%;padding:13px;margin:8px 0;background:#091626;color:white
 button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;border:0;border-radius:8px;margin-top:10px}
 .small{font-size:12px;color:#aab8c8}
 .item{padding:12px;border-bottom:1px solid #40536b}
+#app{display:none}
 </style>
 </head>
 <body>
@@ -24,6 +25,14 @@ button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;bo
 <p>ADMIN DASHBOARD</p>
 </header>
 <main>
+<div class="card" id="loginBox">
+<h2>Ingia Admin</h2>
+<input id="email" type="email" placeholder="Email ya Admin">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">INGIA</button>
+<p id="loginMsg" class="small"></p>
+</div>
+<div id="app">
 <div class="card">
 <h2>⚽ Ongeza mechi</h2>
 <input id="league" placeholder="Jina la ligi">
@@ -31,54 +40,135 @@ button{width:100%;padding:14px;background:#d6ad45;color:#111;font-weight:bold;bo
 <input id="away" placeholder="Timu ya ugenini">
 <input id="date" type="datetime-local">
 <select id="market">
-<option>1X2</option>
-<option>Over 2.5</option>
-<option>Under 2.5</option>
-<option>Both Teams To Score</option>
-<option>Double Chance</option>
+<option value="1X2">1X2</option>
+<option value="Over 2.5">Over 2.5</option>
+<option value="Under 2.5">Under 2.5</option>
+<option value="Both Teams To Score">Both Teams To Score</option>
+<option value="Double Chance">Double Chance</option>
 </select>
+<input id="selection" placeholder="Chaguo la ubashiri (mfano 1, X, 2)">
 <input id="odds" type="number" step="0.01" placeholder="Odds">
-<button onclick="addMatch()">HIFADHI MECHI</button>
+<button onclick="addMatch()">HIFADHI MECHI NA ODDS</button>
+<p id="saveMsg" class="small"></p>
 </div>
-
 <div class="card">
 <h2>💎 Premium</h2>
 <input id="price" type="number" placeholder="Bei ya Premium (TZS)">
 <button onclick="savePrice()">WEKA BEI</button>
 <p id="priceView" class="small"></p>
 </div>
-
 <div class="card">
-<h2>📋 Mechi zilizoongezwa</h2>
-<div id="matches">Hakuna mechi bado.</div>
+<h2>📋 Mechi zilizohifadhiwa</h2>
+<div id="matches">Inapakia...</div>
 </div>
-
-<p class="small">BAZASCORE ADMIN | Mfumo wa maandalizi</p>
+<button onclick="logout()">TOKA KWENYE AKAUNTI</button>
+<p class="small">BAZASCORE ADMIN</p>
+</div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-let matches=[];
-function addMatch(){
-let league=document.getElementById('league').value.trim();
-let home=document.getElementById('home').value.trim();
-let away=document.getElementById('away').value.trim();
-let date=document.getElementById('date').value;
-let market=document.getElementById('market').value;
-let odds=document.getElementById('odds').value;
-if(!league||!home||!away||!date||!odds||Number(odds)<=1){
-alert('Jaza taarifa zote kwa usahihi.');
+const SUPABASE_URL = "WEKA_SUPABASE_URL_HAPA";https://doetyuonpnmlvhtpxppe.supabase.co/rest/v1/
+const SUPABASE_KEY = "WEKA_PUBLISHABLE_KEY_HAPA";sb_publishable_1eJR8zFqOIXnMlshBI3gdA_NYgNKKIh
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+async function checkAdmin(){
+const {data:{session}}=await db.auth.getSession();
+if(!session){
+document.getElementById("loginBox").style.display="block";
+document.getElementById("app").style.display="none";
 return;
 }
-matches.push({league,home,away,date,market,odds});
-document.getElementById('matches').innerHTML=matches.map(m=>
-'<div class="item"><b>'+m.home+' vs '+m.away+'</b><br>'+
-m.league+' | '+m.market+' | Odds: '+m.odds+
-'<br>'+m.date+'</div>').join('');
+const {data,error}=await db.from("profiles")
+.select("is_admin").eq("id",session.user.id).single();
+if(error||!data||data.is_admin!==true){
+document.getElementById("loginMsg").innerText="Akaunti hii haina ruhusa ya Admin.";
+await db.auth.signOut();
+return;
 }
+document.getElementById("loginBox").style.display="none";
+document.getElementById("app").style.display="block";
+loadMatches();
+}
+
+async function login(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const msg=document.getElementById("loginMsg");
+msg.innerText="Inajaribu kuingia...";
+const {error}=await db.auth.signInWithPassword({email,password});
+if(error){msg.innerText="Imeshindikana: "+error.message;return;}
+await checkAdmin();
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+
+async function addMatch(){
+const league=document.getElementById("league").value.trim();
+const home=document.getElementById("home").value.trim();
+const away=document.getElementById("away").value.trim();
+const date=document.getElementById("date").value;
+const market=document.getElementById("market").value;
+const selection=document.getElementById("selection").value.trim();
+const odds=Number(document.getElementById("odds").value);
+const msg=document.getElementById("saveMsg");
+if(!league||!home||!away||!date||!selection||!Number.isFinite(odds)||odds<=1){
+msg.innerText="Jaza taarifa zote kwa usahihi.";
+return;
+}
+msg.innerText="Inahifadhi mechi...";
+const {data:match,error:matchError}=await db.from("matches")
+.insert({competition:league,home_team:home,away_team:away,kickoff_at:new Date(date).toISOString()})
+.select().single();
+if(matchError){msg.innerText="Hitilafu: "+matchError.message;return;}
+const {error:tipError}=await db.from("tips").insert({
+match_id:match.id,market:market,selection:selection,odds:odds,is_published:false
+});
+if(tipError){msg.innerText="Mechi imehifadhiwa lakini odds hazijahifadhiwa: "+tipError.message;await loadMatches();return;}
+msg.innerText="Mechi na odds zimehifadhiwa!";
+document.getElementById("league").value="";
+document.getElementById("home").value="";
+document.getElementById("away").value="";
+document.getElementById("date").value="";
+document.getElementById("selection").value="";
+document.getElementById("odds").value="";
+loadMatches();
+}
+
+async function loadMatches(){
+const box=document.getElementById("matches");
+box.innerText="Inapakia mechi...";
+const {data,error}=await db.from("matches")
+.select("home_team,away_team,competition,kickoff_at")
+.order("kickoff_at",{ascending:true});
+if(error){box.innerText="Imeshindikana kupakia: "+error.message;return;}
+if(!data||data.length===0){box.innerText="Hakuna mechi zilizohifadhiwa bado.";return;}
+box.innerHTML="";
+data.forEach(m=>{
+const item=document.createElement("div");
+item.className="item";
+const title=document.createElement("b");
+title.textContent=m.home_team+" vs "+m.away_team;
+const detail=document.createElement("p");
+detail.textContent=m.competition+" | "+new Date(m.kickoff_at).toLocaleString();
+item.append(title,detail);
+box.appendChild(item);
+});
+}
+
 function savePrice(){
-let p=Number(document.getElementById('price').value);
-if(p<=0){alert('Weka bei sahihi');return;}
-document.getElementById('priceView').innerText='Bei uliyoweka: TZS '+p.toLocaleString();
+const p=Number(document.getElementById("price").value);
+if(p<=0){alert("Weka bei sahihi");return;}
+document.getElementById("priceView").innerText=
+"Bei uliyoweka: TZS "+p.toLocaleString()+" (bado haijahifadhiwa kwenye database)";
 }
+checkAdmin();
 </script>
 </body>
 </html>
