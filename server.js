@@ -1,16 +1,17 @@
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const OpenAI = require("openai");
 const { createClient } = require("@supabase/supabase-js");
 
 const app = express();
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-const PORT = process.env.PORT || 3000;
-
+// HAKIKI ENVIRONMENT VARIABLES
 if (
   !process.env.SUPABASE_URL ||
   !process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -20,6 +21,7 @@ if (
   process.exit(1);
 }
 
+// SUPABASE
 const db = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -31,12 +33,17 @@ const db = createClient(
   }
 );
 
+// OPENAI
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-// UKURASA WA KUHAKIKI SERVER
+// KUFUNGUA ADMIN HTML
 app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "admin.html"));
+});
+
+app.get("/health", (req, res) => {
   res.json({
     status: "BAZASCORE AI Backend is running"
   });
@@ -88,22 +95,33 @@ async function requireAdmin(req, res, next) {
 
 // KUONA MECHI
 app.get("/admin/matches", requireAdmin, async (req, res) => {
-  const { data, error } = await db
-    .from("matches")
-    .select("*")
-    .order("kickoff_at", { ascending: true });
+  try {
+    const { data, error } = await db
+      .from("matches")
+      .select("*")
+      .order("kickoff_at", { ascending: true });
 
-  if (error) {
-    return res.status(500).json({ error: error.message });
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      matches: data
+    });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-
-  res.json({ success: true, matches: data });
 });
 
 // KUONGEZA MECHI
 app.post("/admin/matches", requireAdmin, async (req, res) => {
   try {
-    const { competition, home_team, away_team, kickoff_at } = req.body;
+    const {
+      competition,
+      home_team,
+      away_team,
+      kickoff_at
+    } = req.body;
 
     if (!competition || !home_team || !away_team || !kickoff_at) {
       return res.status(400).json({
@@ -146,77 +164,92 @@ app.post("/admin/matches", requireAdmin, async (req, res) => {
 
 // KUFUTA MECHI
 app.delete("/admin/matches/:id", requireAdmin, async (req, res) => {
-  const { error } = await db
-    .from("matches")
-    .delete()
-    .eq("id", req.params.id);
+  try {
+    const { error } = await db
+      .from("matches")
+      .delete()
+      .eq("id", req.params.id);
 
-  if (error) {
-    return res.status(500).json({ error: error.message });
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      message: "Mechi imefutwa."
+    });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-
-  res.json({
-    success: true,
-    message: "Mechi imefutwa."
-  });
 });
 
 // KUONA TIPS
 app.get("/admin/tips", requireAdmin, async (req, res) => {
-  const { data, error } = await db
-    .from("tips")
-    .select("*")
-    .order("created_at", { ascending: false });
+  try {
+    const { data, error } = await db
+      .from("tips")
+      .select("*")
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    return res.status(500).json({ error: error.message });
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      tips: data
+    });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-
-  res.json({ success: true, tips: data });
 });
 
-// KUCHAPISHA TIP
+// KUCHAPISHA AU KUFICHA TIP
 app.patch("/admin/tips/:id/publish", requireAdmin, async (req, res) => {
-  const { is_published } = req.body;
+  try {
+    const { is_published } = req.body;
 
-  if (typeof is_published !== "boolean") {
-    return res.status(400).json({
-      error: "Hali ya uchapishaji si sahihi."
+    if (typeof is_published !== "boolean") {
+      return res.status(400).json({
+        error: "Hali ya uchapishaji si sahihi."
+      });
+    }
+
+    const { data, error } = await db
+      .from("tips")
+      .update({ is_published })
+      .eq("id", req.params.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      tip: data
     });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-
-  const { data, error } = await db
-    .from("tips")
-    .update({ is_published })
-    .eq("id", req.params.id)
-    .select()
-    .single();
-
-  if (error) {
-    return res.status(500).json({ error: error.message });
-  }
-
-  res.json({
-    success: true,
-    tip: data
-  });
 });
 
 // KUFUTA TIP
 app.delete("/admin/tips/:id", requireAdmin, async (req, res) => {
-  const { error } = await db
-    .from("tips")
-    .delete()
-    .eq("id", req.params.id);
+  try {
+    const { error } = await db
+      .from("tips")
+      .delete()
+      .eq("id", req.params.id);
 
-  if (error) {
-    return res.status(500).json({ error: error.message });
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      message: "Tip imefutwa."
+    });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-
-  res.json({
-    success: true,
-    message: "Tip imefutwa."
-  });
 });
 
 // UCHAMBUZI WA AI
@@ -259,7 +292,7 @@ Toa masoko manne:
 3. BTTS: Yes au No.
 4. Correct Score: mfano 1-0.
 
-Rudisha JSON pekee:
+Rudisha JSON pekee yenye muundo huu:
 
 {
   "summary": "Muhtasari",
@@ -318,10 +351,6 @@ Sheria:
 
     const result = JSON.parse(output);
 
-    if (!Array.isArray(result.tips) || result.tips.length !== 4) {
-      throw new Error("AI haijatoa tips nne.");
-    }
-
     const markets = [
       "1X2",
       "Over/Under Goals",
@@ -329,10 +358,14 @@ Sheria:
       "Correct Score"
     ];
 
-    if (!markets.every(m =>
-      result.tips.filter(t => t.market === m).length === 1
-    )) {
-      throw new Error("Masoko ya uchambuzi si sahihi.");
+    if (!Array.isArray(result.tips) || result.tips.length !== 4) {
+      throw new Error("AI haijatoa tips nne.");
+    }
+
+    for (const market of markets) {
+      if (result.tips.filter(t => t.market === market).length !== 1) {
+        throw new Error("Masoko ya uchambuzi si sahihi.");
+      }
     }
 
     const tips = result.tips.map(tip => {
