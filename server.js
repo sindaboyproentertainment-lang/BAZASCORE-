@@ -9,77 +9,236 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
+const PORT = process.env.PORT || 3000;
+
+if (
+  !process.env.SUPABASE_URL ||
+  !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  !process.env.OPENAI_API_KEY
+) {
+  console.error("BAZASCORE: Environment Variables hazijakamilika.");
+  process.exit(1);
+}
+
+const db = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  }
+);
+
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
+// UKURASA WA KUHAKIKI SERVER
 app.get("/", (req, res) => {
-  res.json({ status: "BAZASCORE AI Backend is running" });
+  res.json({
+    status: "BAZASCORE AI Backend is running"
+  });
 });
 
-app.post("/analyze-match", async (req, res) => {
+// UTHIBITISHAJI WA ADMIN
+async function requireAdmin(req, res, next) {
   try {
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const header = req.headers.authorization || "";
+    const token = header.replace(/^Bearer\s+/i, "");
 
     if (!token) {
       return res.status(401).json({
-        error: "Login inahitajika"
+        error: "Login inahitajika."
       });
     }
 
-    const supabase = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_ANON_KEY,
-      {
-        global: {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      }
-    );
+    const { data, error } = await db.auth.getUser(token);
 
-    const { data: userData, error: userError } =
-      await supabase.auth.getUser(token);
-
-    if (userError || !userData.user) {
+    if (error || !data.user) {
       return res.status(401).json({
-        error: "Akaunti haijathibitishwa"
+        error: "Akaunti haijathibitishwa."
       });
     }
 
     const { data: profile, error: profileError } =
-      await supabase
+      await db
         .from("profiles")
         .select("is_admin")
-        .eq("id", userData.user.id)
-        .single();
+        .eq("id", data.user.id)
+        .maybeSingle();
 
     if (profileError || !profile || profile.is_admin !== true) {
       return res.status(403).json({
-        error: "Huna ruhusa ya admin"
+        error: "Huna ruhusa ya Admin."
       });
     }
 
+    req.user = data.user;
+    next();
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Imeshindwa kuthibitisha Admin."
+    });
+  }
+}
+
+// KUONA MECHI
+app.get("/admin/matches", requireAdmin, async (req, res) => {
+  const { data, error } = await db
+    .from("matches")
+    .select("*")
+    .order("kickoff_at", { ascending: true });
+
+  if (error) {
+    return res.status(500).json({ error: error.message });
+  }
+
+  res.json({ success: true, matches: data });
+});
+
+// KUONGEZA MECHI
+app.post("/admin/matches", requireAdmin, async (req, res) => {
+  try {
+    const { competition, home_team, away_team, kickoff_at } = req.body;
+
+    if (!competition || !home_team || !away_team || !kickoff_at) {
+      return res.status(400).json({
+        error: "Jaza taarifa zote za mechi."
+      });
+    }
+
+    const date = new Date(kickoff_at);
+
+    if (isNaN(date.getTime())) {
+      return res.status(400).json({
+        error: "Tarehe ya mechi si sahihi."
+      });
+    }
+
+    const { data, error } = await db
+      .from("matches")
+      .insert([{
+        competition,
+        home_team,
+        away_team,
+        kickoff_at: date.toISOString()
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      message: "Mechi imehifadhiwa.",
+      match: data
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// KUFUTA MECHI
+app.delete("/admin/matches/:id", requireAdmin, async (req, res) => {
+  const { error } = await db
+    .from("matches")
+    .delete()
+    .eq("id", req.params.id);
+
+  if (error) {
+    return res.status(500).json({ error: error.message });
+  }
+
+  res.json({
+    success: true,
+    message: "Mechi imefutwa."
+  });
+});
+
+// KUONA TIPS
+app.get("/admin/tips", requireAdmin, async (req, res) => {
+  const { data, error } = await db
+    .from("tips")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return res.status(500).json({ error: error.message });
+  }
+
+  res.json({ success: true, tips: data });
+});
+
+// KUCHAPISHA TIP
+app.patch("/admin/tips/:id/publish", requireAdmin, async (req, res) => {
+  const { is_published } = req.body;
+
+  if (typeof is_published !== "boolean") {
+    return res.status(400).json({
+      error: "Hali ya uchapishaji si sahihi."
+    });
+  }
+
+  const { data, error } = await db
+    .from("tips")
+    .update({ is_published })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+
+  if (error) {
+    return res.status(500).json({ error: error.message });
+  }
+
+  res.json({
+    success: true,
+    tip: data
+  });
+});
+
+// KUFUTA TIP
+app.delete("/admin/tips/:id", requireAdmin, async (req, res) => {
+  const { error } = await db
+    .from("tips")
+    .delete()
+    .eq("id", req.params.id);
+
+  if (error) {
+    return res.status(500).json({ error: error.message });
+  }
+
+  res.json({
+    success: true,
+    message: "Tip imefutwa."
+  });
+});
+
+// UCHAMBUZI WA AI
+app.post("/analyze-match", requireAdmin, async (req, res) => {
+  try {
     const { match_id } = req.body;
 
     if (!match_id) {
       return res.status(400).json({
-        error: "Match ID inahitajika"
+        error: "Match ID inahitajika."
       });
     }
 
-    const { data: match, error: matchError } =
-      await supabase
-        .from("matches")
-        .select("id, competition, home_team, away_team, kickoff_at")
-        .eq("id", match_id)
-        .single();
+    const { data: match, error: matchError } = await db
+      .from("matches")
+      .select("id, competition, home_team, away_team, kickoff_at")
+      .eq("id", match_id)
+      .single();
 
     if (matchError || !match) {
       return res.status(404).json({
-        error: "Mechi haijapatikana"
+        error: "Mechi haijapatikana."
       });
     }
 
@@ -89,59 +248,59 @@ Wewe ni mchambuzi wa soka wa BAZASCORE.
 Chambua mechi hii kwa Kiswahili:
 
 Mashindano: ${match.competition}
-Timu ya nyumbani: ${match.home_team}
-Timu ya ugenini: ${match.away_team}
+Nyumbani: ${match.home_team}
+Ugenini: ${match.away_team}
 Tarehe: ${match.kickoff_at}
 
-Toa mapendekezo manne:
+Toa masoko manne:
+
 1. 1X2: Home, Draw au Away.
 2. Over/Under Goals: Over 2.5 au Under 2.5.
 3. BTTS: Yes au No.
 4. Correct Score: mfano 1-0.
 
-Rudisha JSON pekee kwa muundo huu:
+Rudisha JSON pekee:
 
 {
-  "summary": "Muhtasari wa uchambuzi",
+  "summary": "Muhtasari",
   "tips": [
     {
       "market": "1X2",
-      "selection": "Home, Draw au Away",
+      "selection": "Home",
       "odds": 1.80,
-      "analysis": "Sababu za pendekezo"
+      "analysis": "Sababu"
     },
     {
       "market": "Over/Under Goals",
-      "selection": "Over 2.5 au Under 2.5",
+      "selection": "Over 2.5",
       "odds": 1.80,
-      "analysis": "Sababu za pendekezo"
+      "analysis": "Sababu"
     },
     {
       "market": "BTTS",
-      "selection": "Yes au No",
+      "selection": "Yes",
       "odds": 1.80,
-      "analysis": "Sababu za pendekezo"
+      "analysis": "Sababu"
     },
     {
       "market": "Correct Score",
       "selection": "1-0",
       "odds": 5.00,
-      "analysis": "Sababu za pendekezo"
+      "analysis": "Sababu"
     }
   ]
 }
 
-Muhimu:
-- Odds ni makadirio tu, si odds halisi za kampuni za betting.
-- Usibuni takwimu, majeruhi au taarifa za sasa ambazo hujapewa.
-- Kama huna takwimu za kutosha, sema wazi kuwa uchambuzi ni wa awali.
+Sheria:
+- Odds ni makadirio, si odds halisi.
+- Usibuni takwimu au taarifa za sasa.
+- Kama huna data za kutosha, sema uchambuzi ni wa awali.
 - Hakuna utabiri uliohakikishwa.
-- Toa tips nne tu.
+- Rudisha tips nne tu.
 `;
 
     const response = await openai.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-6.3-astra",
-      reasoning: { effort: "low" },
+      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
       store: false,
       input: prompt
     });
@@ -149,7 +308,7 @@ Muhimu:
     let output = response.output_text;
 
     if (!output) {
-      throw new Error("AI haikurudisha majibu");
+      throw new Error("AI haikurudisha majibu.");
     }
 
     output = output
@@ -160,36 +319,40 @@ Muhimu:
     const result = JSON.parse(output);
 
     if (!Array.isArray(result.tips) || result.tips.length !== 4) {
-      throw new Error("AI haijatoa mapendekezo manne");
+      throw new Error("AI haijatoa tips nne.");
     }
 
-    const allowedMarkets = [
+    const markets = [
       "1X2",
       "Over/Under Goals",
       "BTTS",
       "Correct Score"
     ];
 
-    const tipsToSave = result.tips.map((tip) => {
-      if (!allowedMarkets.includes(tip.market)) {
-        throw new Error("Market si sahihi");
-      }
+    if (!markets.every(m =>
+      result.tips.filter(t => t.market === m).length === 1
+    )) {
+      throw new Error("Masoko ya uchambuzi si sahihi.");
+    }
 
+    const tips = result.tips.map(tip => {
       const odds = Number(tip.odds);
 
-      if (!Number.isFinite(odds) || odds < 1.01 || odds > 100) {
-        throw new Error("Odds si sahihi");
-      }
-
-      if (!tip.selection || !tip.analysis) {
-        throw new Error("Uchambuzi haujakamilika");
+      if (
+        !tip.selection ||
+        !tip.analysis ||
+        !Number.isFinite(odds) ||
+        odds < 1.01 ||
+        odds > 100
+      ) {
+        throw new Error("Taarifa za tip si sahihi.");
       }
 
       return {
         match_id: match.id,
         market: tip.market,
         selection: String(tip.selection),
-        odds: odds,
+        odds,
         analysis:
           String(result.summary || "") +
           "\n\n" +
@@ -198,36 +361,31 @@ Muhimu:
       };
     });
 
-    const { data: savedTips, error: saveError } =
-      await supabase
-        .from("tips")
-        .insert(tipsToSave)
-        .select();
+    const { data: savedTips, error: saveError } = await db
+      .from("tips")
+      .insert(tips)
+      .select();
 
-    if (saveError) {
-      console.error("Supabase error:", saveError);
-      throw new Error("Imeshindwa kuhifadhi uchambuzi kwenye database");
-    }
+    if (saveError) throw saveError;
 
     res.json({
       success: true,
-      message: "Uchambuzi umefanyika na kuhifadhiwa",
-      match: match,
+      message: "Uchambuzi umefanyika.",
+      match,
       analysis: result,
       saved_tips: savedTips
     });
 
   } catch (error) {
-    console.error("BAZASCORE error:", error);
+    console.error("BAZASCORE AI error:", error);
 
     res.status(500).json({
-      error: error.message || "Uchambuzi umeshindwa"
+      error: error.message || "Uchambuzi umeshindwa."
     });
   }
 });
 
-const PORT = process.env.PORT || 3000;
-
+// KUANZISHA SERVER
 app.listen(PORT, () => {
   console.log("BAZASCORE AI Backend imeanza kwenye port " + PORT);
 });
