@@ -11,14 +11,18 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-// HAKIKI ENVIRONMENT VARIABLES
-if (
-  !process.env.SUPABASE_URL ||
-  !process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  !process.env.OPENAI_API_KEY
-) {
-  console.error("BAZASCORE: Environment Variables hazijakamilika.");
-  process.exit(1);
+// ENVIRONMENT VARIABLES
+const requiredEnv = [
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "OPENAI_API_KEY"
+];
+
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    console.error("Variable haipo:", key);
+    process.exit(1);
+  }
 }
 
 // SUPABASE
@@ -38,56 +42,87 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-// KUFUNGUA ADMIN HTML
+// HOME
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
 app.get("/health", (req, res) => {
   res.json({
+    success: true,
     status: "BAZASCORE AI Backend is running"
   });
 });
 
-// UTHIBITISHAJI WA ADMIN
+// ADMIN AUTHENTICATION
 async function requireAdmin(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-    const token = header.replace(/^Bearer\s+/i, "");
+    const token = header.replace(/^Bearer\s+/i, "").trim();
 
     if (!token) {
       return res.status(401).json({
-        error: "Login inahitajika."
+        error: "Login inahitajika. Ingia tena."
       });
     }
 
     const { data, error } = await db.auth.getUser(token);
 
     if (error || !data.user) {
+      console.error("AUTH ERROR:", error);
       return res.status(401).json({
-        error: "Akaunti haijathibitishwa."
+        error: "Akaunti haijathibitishwa. Ingia tena."
       });
     }
 
-    const { data: profile, error: profileError } =
-      await db
-        .from("profiles")
-        .select("is_admin")
-        .eq("id", data.user.id)
-        .maybeSingle();
+    const user = data.user;
 
-    if (profileError || !profile || profile.is_admin !== true) {
+    const { data: profile, error: profileError } = await db
+      .from("profiles")
+      .select("id, name, role, is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error("PROFILE ERROR:", profileError);
+
+      return res.status(500).json({
+        error: "Tatizo la kusoma profile: " + profileError.message
+      });
+    }
+
+    if (!profile) {
+      console.log("PROFILE NOT FOUND:", user.id);
+
       return res.status(403).json({
-        error: "Huna ruhusa ya Admin."
+        error: "Profile ya akaunti hii haijapatikana."
       });
     }
 
-    req.user = data.user;
+    console.log("ADMIN CHECK:", {
+      user_id: user.id,
+      role: profile.role,
+      is_admin: profile.is_admin
+    });
+
+    if (
+      String(profile.role || "").trim().toLowerCase() !== "admin" ||
+      profile.is_admin !== true
+    ) {
+      return res.status(403).json({
+        error: "Huna ruhusa ya Admin. Hakiki role na is_admin."
+      });
+    }
+
+    req.user = user;
+    req.profile = profile;
+
     next();
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({
+    console.error("ADMIN AUTH ERROR:", error);
+
+    return res.status(500).json({
       error: "Imeshindwa kuthibitisha Admin."
     });
   }
@@ -105,10 +140,11 @@ app.get("/admin/matches", requireAdmin, async (req, res) => {
 
     res.json({
       success: true,
-      matches: data
+      matches: data || []
     });
 
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -178,6 +214,7 @@ app.delete("/admin/matches/:id", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -194,10 +231,11 @@ app.get("/admin/tips", requireAdmin, async (req, res) => {
 
     res.json({
       success: true,
-      tips: data
+      tips: data || []
     });
 
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -228,6 +266,7 @@ app.patch("/admin/tips/:id/publish", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -248,11 +287,12 @@ app.delete("/admin/tips/:id", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
 
-// UCHAMBUZI WA AI
+// AI MATCH ANALYSIS
 app.post("/analyze-match", requireAdmin, async (req, res) => {
   try {
     const { match_id } = req.body;
@@ -292,8 +332,7 @@ Toa masoko manne:
 3. BTTS: Yes au No.
 4. Correct Score: mfano 1-0.
 
-Rudisha JSON pekee yenye muundo huu:
-
+Rudisha JSON pekee:
 {
   "summary": "Muhtasari",
   "tips": [
@@ -326,7 +365,7 @@ Rudisha JSON pekee yenye muundo huu:
 
 Sheria:
 - Odds ni makadirio, si odds halisi.
-- Usibuni takwimu au taarifa za sasa.
+- Usibuni takwimu za sasa.
 - Kama huna data za kutosha, sema uchambuzi ni wa awali.
 - Hakuna utabiri uliohakikishwa.
 - Rudisha tips nne tu.
@@ -410,7 +449,7 @@ Sheria:
     });
 
   } catch (error) {
-    console.error("BAZASCORE AI error:", error);
+    console.error("BAZASCORE AI ERROR:", error);
 
     res.status(500).json({
       error: error.message || "Uchambuzi umeshindwa."
@@ -418,7 +457,7 @@ Sheria:
   }
 });
 
-// KUANZISHA SERVER
+// SERVER
 app.listen(PORT, () => {
   console.log("BAZASCORE AI Backend imeanza kwenye port " + PORT);
 });
