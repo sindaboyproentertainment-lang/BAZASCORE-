@@ -47,6 +47,7 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
+// HEALTH CHECK
 app.get("/health", (req, res) => {
   res.json({
     success: true,
@@ -79,13 +80,12 @@ async function requireAdmin(req, res, next) {
 
     const { data: profile, error: profileError } = await db
       .from("profiles")
-      .select("id, name, role, is_admin")
+      .select("id, role, is_admin")
       .eq("id", user.id)
       .maybeSingle();
 
     if (profileError) {
       console.error("PROFILE ERROR:", profileError);
-
       return res.status(500).json({
         error: "Tatizo la kusoma profile: " + profileError.message
       });
@@ -93,7 +93,6 @@ async function requireAdmin(req, res, next) {
 
     if (!profile) {
       console.log("PROFILE NOT FOUND:", user.id);
-
       return res.status(403).json({
         error: "Profile ya akaunti hii haijapatikana."
       });
@@ -116,12 +115,10 @@ async function requireAdmin(req, res, next) {
 
     req.user = user;
     req.profile = profile;
-
     next();
 
   } catch (error) {
     console.error("ADMIN AUTH ERROR:", error);
-
     return res.status(500).json({
       error: "Imeshindwa kuthibitisha Admin."
     });
@@ -144,7 +141,7 @@ app.get("/admin/matches", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("MATCHES ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -193,7 +190,7 @@ app.post("/admin/matches", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("ADD MATCH ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -214,7 +211,7 @@ app.delete("/admin/matches/:id", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("DELETE MATCH ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -235,7 +232,7 @@ app.get("/admin/tips", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("TIPS ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -266,7 +263,7 @@ app.patch("/admin/tips/:id/publish", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("PUBLISH TIP ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -287,7 +284,7 @@ app.delete("/admin/tips/:id", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("DELETE TIP ERROR:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -458,6 +455,6 @@ Sheria:
 });
 
 // SERVER
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log("BAZASCORE AI Backend imeanza kwenye port " + PORT);
 });
