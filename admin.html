@@ -2,33 +2,34 @@
 <html lang="sw">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BAZASCORE ADMIN</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080f1c;color:white;font-family:Arial,sans-serif}
 header{background:#14243a;padding:20px;border-bottom:2px solid #d6ad45}
 h1{color:#e7bd55;margin:0}
-.container{padding:18px;max-width:700px;margin:auto}
+.container{padding:18px;max-width:750px;margin:auto}
 .card{background:#14243a;padding:18px;border-radius:12px;margin-bottom:18px}
-input,button{width:100%;padding:14px;margin:8px 0;border-radius:7px;font-size:15px}
-input{background:#091522;color:white;border:1px solid #40516a}
+input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;font-size:15px}
+input,textarea{background:#091522;color:white;border:1px solid #40516a}
+textarea{min-height:110px}
 button{background:#d6ad45;color:#111;font-weight:bold;border:0;cursor:pointer}
 .secondary{background:#29415e;color:white}
 .message{color:#ffd36a;font-size:14px}
 .hidden{display:none}
-.odds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.odds-box{text-align:center}
-.odds-box label{display:block;color:#e7bd55;font-weight:bold}
-.odds-box input{text-align:center;min-width:0}
+.market{background:#091522;padding:13px;border-radius:9px;margin:12px 0}
+.market h3{color:#e7bd55;margin:5px 0 12px}
+.market label{display:block;margin:8px 0}
+.market input[type=checkbox]{width:auto;margin-right:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid label{font-size:14px}
 .match{background:#091522;padding:13px;border-radius:8px;margin:10px 0}
+@media(max-width:450px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
-
 <header>
 <h1>BAZASCORE ADMIN</h1>
 <p>Usimamizi wa mechi na odds</p>
@@ -56,34 +57,66 @@ button{background:#d6ad45;color:#111;font-weight:bold;border:0;cursor:pointer}
 
 <div class="card">
 <h2>ONGEZA MECHI</h2>
-
 <input id="competition" placeholder="Ligi / Mashindano">
 <input id="home" placeholder="Timu ya nyumbani">
 <input id="away" placeholder="Timu ya ugenini">
-
 <label>Tarehe na muda wa mechi</label>
 <input id="date" type="datetime-local">
 
-<h3>ODDS ZA 1X2</h3>
+<h2>CHAGUA MASOKO NA WEKA ODDS</h2>
 
-<div class="odds-grid">
-<div class="odds-box">
-<label>1 - Nyumbani</label>
-<input id="odd1" type="number" step="0.01" placeholder="1.27">
-</div>
-
-<div class="odds-box">
-<label>X - Sare</label>
-<input id="oddX" type="number" step="0.01" placeholder="5.24">
-</div>
-
-<div class="odds-box">
-<label>2 - Ugenini</label>
-<input id="odd2" type="number" step="0.01" placeholder="9.71">
+<div class="market">
+<label><input type="checkbox" id="use1x2"> **1X2** – Washindi wa mechi</label>
+<div class="grid">
+<div><label>1 - Nyumbani</label><input id="odd1" type="number" step="0.01" placeholder="1.50"></div>
+<div><label>X - Sare</label><input id="oddX" type="number" step="0.01" placeholder="3.20"></div>
+<div><label>2 - Ugenini</label><input id="odd2" type="number" step="0.01" placeholder="4.50"></div>
 </div>
 </div>
 
-<button onclick="addMatch()">HIFADHI MECHI</button>
+<div class="market">
+<label><input type="checkbox" id="useOU"> **OVER / UNDER GOALS**</label>
+<h3>Over / Under 1.5</h3>
+<div class="grid">
+<div><label>Over 1.5</label><input id="over15" type="number" step="0.01"></div>
+<div><label>Under 1.5</label><input id="under15" type="number" step="0.01"></div>
+</div>
+<h3>Over / Under 2.5</h3>
+<div class="grid">
+<div><label>Over 2.5</label><input id="over25" type="number" step="0.01"></div>
+<div><label>Under 2.5</label><input id="under25" type="number" step="0.01"></div>
+</div>
+<h3>Over / Under 3.5</h3>
+<div class="grid">
+<div><label>Over 3.5</label><input id="over35" type="number" step="0.01"></div>
+<div><label>Under 3.5</label><input id="under35" type="number" step="0.01"></div>
+</div>
+</div>
+
+<div class="market">
+<label><input type="checkbox" id="useBTTS"> **BTTS** – Timu zote kufunga</label>
+<div class="grid">
+<div><label>YES</label><input id="bttsYes" type="number" step="0.01"></div>
+<div><label>NO</label><input id="bttsNo" type="number" step="0.01"></div>
+</div>
+</div>
+
+<div class="market">
+<label><input type="checkbox" id="useCS"> **CORRECT SCORE** – Matokeo sahihi</label>
+<p>Andika chaguo moja kwa kila mstari kwa mfumo huu: 1-0=6.50</p>
+<textarea id="correctScores" placeholder="0-0=8.00
+1-0=6.50
+1-1=5.50
+2-1=8.50
+2-2=12.00"></textarea>
+</div>
+
+<div class="market">
+<h3>UCHAMBUZI WA MECHI</h3>
+<textarea id="analysis" placeholder="Andika uchambuzi wa mechi hapa..."></textarea>
+</div>
+
+<button onclick="addMatch()">HIFADHI MECHI NA MASOKO</button>
 <p class="message" id="addMsg"></p>
 </div>
 
@@ -94,7 +127,6 @@ button{background:#d6ad45;color:#111;font-weight:bold;border:0;cursor:pointer}
 </div>
 
 <button onclick="logout()">TOKA KWENYE ADMIN</button>
-
 </div>
 </div>
 
@@ -121,22 +153,17 @@ async function login(){
  }
 
  msg.innerText="Inaingia...";
-
- const {error}=await db.auth.signInWithPassword({
-  email,password
- });
+ const {error}=await db.auth.signInWithPassword({email,password});
 
  if(error){
   msg.innerText="Tatizo: "+error.message;
   return;
  }
-
  await checkAdmin();
 }
 
 async function checkAdmin(){
  const msg=document.getElementById("loginMsg");
-
  const {data:{session}}=await db.auth.getSession();
 
  if(!session){
@@ -145,9 +172,7 @@ async function checkAdmin(){
  }
 
  msg.innerText="Inakagua ruhusa za Admin...";
-
- const {data,error}=await db
- .from("profiles")
+ const {data,error}=await db.from("profiles")
  .select("is_admin")
  .eq("id",session.user.id)
  .maybeSingle();
@@ -156,7 +181,6 @@ async function checkAdmin(){
   msg.innerText="Tatizo la database: "+error.message;
   return;
  }
-
  if(!data||data.is_admin!==true){
   msg.innerText="Akaunti hii haina ruhusa ya Admin.";
   await db.auth.signOut();
@@ -166,7 +190,6 @@ async function checkAdmin(){
  document.getElementById("loginBox").classList.add("hidden");
  document.getElementById("recoveryBox").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
-
  loadMatches();
 }
 
@@ -198,43 +221,127 @@ async function updatePassword(){
  }
 
  const {error}=await db.auth.updateUser({password});
-
  if(error){
   msg.innerText="Tatizo: "+error.message;
   return;
  }
-
  msg.innerText="Password imebadilishwa. Ingia tena.";
+}
+
+function getOdd(id){
+ return parseFloat(document.getElementById(id).value);
+}
+
+function validOdd(value){
+ return Number.isFinite(value)&&value>1;
 }
 
 async function addMatch(){
  const msg=document.getElementById("addMsg");
-
  const competition=document.getElementById("competition").value.trim();
  const home=document.getElementById("home").value.trim();
  const away=document.getElementById("away").value.trim();
  const date=document.getElementById("date").value;
-
- const odd1=parseFloat(document.getElementById("odd1").value);
- const oddX=parseFloat(document.getElementById("oddX").value);
- const odd2=parseFloat(document.getElementById("odd2").value);
+ const analysis=document.getElementById("analysis").value.trim();
 
  if(!competition||!home||!away||!date){
   msg.innerText="Jaza taarifa zote za mechi.";
   return;
  }
 
- if(![odd1,oddX,odd2].every(x=>Number.isFinite(x)&&x>1)){
-  msg.innerText="Weka odds zote tatu, kila moja iwe zaidi ya 1.";
+ const tips=[];
+ const use1x2=document.getElementById("use1x2").checked;
+ const useOU=document.getElementById("useOU").checked;
+ const useBTTS=document.getElementById("useBTTS").checked;
+ const useCS=document.getElementById("useCS").checked;
+
+ if(!use1x2&&!useOU&&!useBTTS&&!useCS){
+  msg.innerText="Chagua angalau soko moja.";
   return;
  }
 
- msg.innerText="Inahifadhi mechi na odds...";
+ function addTip(market,selection,odds){
+  tips.push({
+   market,
+   selection,
+   odds,
+   analysis,
+   is_published:false
+  });
+ }
 
+ if(use1x2){
+  const values=[
+   ["1",getOdd("odd1")],
+   ["X",getOdd("oddX")],
+   ["2",getOdd("odd2")]
+  ];
+  if(!values.every(x=>validOdd(x[1]))){
+   msg.innerText="Jaza odds zote tatu za 1X2, ziwe zaidi ya 1.";
+   return;
+  }
+  values.forEach(x=>addTip("1X2",x[0],x[1]));
+ }
+
+ if(useOU){
+  const values=[
+   ["Over 1.5",getOdd("over15")],
+   ["Under 1.5",getOdd("under15")],
+   ["Over 2.5",getOdd("over25")],
+   ["Under 2.5",getOdd("under25")],
+   ["Over 3.5",getOdd("over35")],
+   ["Under 3.5",getOdd("under35")]
+  ];
+  if(!values.every(x=>validOdd(x[1]))){
+   msg.innerText="Jaza odds zote sita za Over/Under.";
+   return;
+  }
+  values.forEach(x=>addTip("Over/Under Goals",x[0],x[1]));
+ }
+
+ if(useBTTS){
+  const values=[
+   ["YES",getOdd("bttsYes")],
+   ["NO",getOdd("bttsNo")]
+  ];
+  if(!values.every(x=>validOdd(x[1]))){
+   msg.innerText="Jaza odds za BTTS YES na NO.";
+   return;
+  }
+  values.forEach(x=>addTip("BTTS",x[0],x[1]));
+ }
+
+ if(useCS){
+  const lines=document.getElementById("correctScores").value
+   .split("\n").map(x=>x.trim()).filter(Boolean);
+
+  if(lines.length===0){
+   msg.innerText="Weka angalau chaguo moja la Correct Score.";
+   return;
+  }
+
+  for(const line of lines){
+   const parts=line.split("=");
+   if(parts.length!==2){
+    msg.innerText="Correct Score: tumia mfumo 1-0=6.50.";
+    return;
+   }
+   const score=parts[0].trim();
+   const odd=parseFloat(parts[1].trim());
+
+   if(!/^\d+-\d+$/.test(score)||!validOdd(odd)){
+    msg.innerText="Angalia Correct Score: mfano 1-0=6.50.";
+    return;
+   }
+   addTip("Correct Score",score,odd);
+  }
+ }
+
+ msg.innerText="Inahifadhi mechi...";
  const {data:match,error:matchError}=await db
  .from("matches")
  .insert([{
-  competition:competition,
+  competition,
   home_team:home,
   away_team:away,
   kickoff_at:new Date(date).toISOString()
@@ -247,25 +354,25 @@ async function addMatch(){
   return;
  }
 
- const tips=[
-  {match_id:match.id,market:"1X2",selection:"1",odds:odd1,is_published:false},
-  {match_id:match.id,market:"1X2",selection:"X",odds:oddX,is_published:false},
-  {match_id:match.id,market:"1X2",selection:"2",odds:odd2,is_published:false}
- ];
-
- const {error:tipError}=await db
- .from("tips")
- .insert(tips);
+ const finalTips=tips.map(t=>({...t,match_id:match.id}));
+ const {error:tipError}=await db.from("tips").insert(finalTips);
 
  if(tipError){
   msg.innerText="Mechi imehifadhiwa lakini odds hazijahifadhiwa: "+tipError.message;
   return;
  }
 
- msg.innerText="Mechi na odds zote tatu zimehifadhiwa vizuri!";
+ msg.innerText="Mechi na masoko "+finalTips.length+" yamehifadhiwa. Bado hayajachapishwa.";
 
- ["competition","home","away","date","odd1","oddX","odd2"]
- .forEach(id=>document.getElementById(id).value="");
+ [
+ "competition","home","away","date","analysis",
+ "odd1","oddX","odd2","over15","under15",
+ "over25","under25","over35","under35",
+ "bttsYes","bttsNo","correctScores"
+ ].forEach(id=>document.getElementById(id).value="");
+
+ ["use1x2","useOU","useBTTS","useCS"]
+ .forEach(id=>document.getElementById(id).checked=false);
 
  loadMatches();
 }
@@ -274,23 +381,21 @@ async function loadMatches(){
  const list=document.getElementById("matchesList");
  list.innerHTML="Inapakia mechi...";
 
- const {data,error}=await db
- .from("matches")
+ const {data,error}=await db.from("matches")
  .select("id,home_team,away_team,competition,kickoff_at")
  .order("kickoff_at",{ascending:true});
 
  if(error){
-  list.innerHTML="Tatizo: "+error.message;
+  list.innerText="Tatizo: "+error.message;
   return;
  }
 
  if(!data||data.length===0){
-  list.innerHTML="Bado hakuna mechi zilizohifadhiwa.";
+  list.innerText="Bado hakuna mechi zilizohifadhiwa.";
   return;
  }
 
  list.innerHTML="";
-
  data.forEach(match=>{
   const item=document.createElement("div");
   item.className="match";
@@ -328,6 +433,5 @@ db.auth.onAuthStateChange((event,session)=>{
 
 checkAdmin();
 </script>
-
 </body>
 </html>
