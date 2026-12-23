@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -9,50 +8,22 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#080f1c;
- color:white;
- font-family:Arial,sans-serif;
-}
-header{
- background:#14243a;
- padding:20px;
- border-bottom:2px solid #d6ad45;
-}
+body{margin:0;background:#080f1c;color:white;font-family:Arial,sans-serif}
+header{background:#14243a;padding:20px;border-bottom:2px solid #d6ad45}
 h1{color:#e7bd55;margin:0}
 .container{padding:18px;max-width:700px;margin:auto}
-.card{
- background:#14243a;
- padding:18px;
- border-radius:12px;
- margin-bottom:18px;
-}
-input,select,button{
- width:100%;
- padding:13px;
- margin:8px 0;
- border-radius:7px;
- border:1px solid #40516a;
- font-size:15px;
-}
-input,select{background:#091522;color:white}
-button{
- background:#d6ad45;
- color:#111;
- font-weight:bold;
- border:0;
- cursor:pointer;
-}
+.card{background:#14243a;padding:18px;border-radius:12px;margin-bottom:18px}
+input,button{width:100%;padding:14px;margin:8px 0;border-radius:7px;font-size:15px}
+input{background:#091522;color:white;border:1px solid #40516a}
+button{background:#d6ad45;color:#111;font-weight:bold;border:0;cursor:pointer}
 .secondary{background:#29415e;color:white}
 .message{color:#ffd36a;font-size:14px}
-.match{
- background:#091522;
- padding:13px;
- border-radius:8px;
- margin:10px 0;
-}
 .hidden{display:none}
+.odds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.odds-box{text-align:center}
+.odds-box label{display:block;color:#e7bd55;font-weight:bold}
+.odds-box input{text-align:center;min-width:0}
+.match{background:#091522;padding:13px;border-radius:8px;margin:10px 0}
 </style>
 </head>
 
@@ -67,25 +38,16 @@ button{
 
 <div class="card" id="loginBox">
 <h2>INGIA ADMIN</h2>
-
-<input id="email" type="email"
-placeholder="Email yako">
-
-<input id="password" type="password"
-placeholder="Password">
-
+<input id="email" type="email" placeholder="Email yako">
+<input id="password" type="password" placeholder="Password">
 <button onclick="login()">INGIA</button>
-
-<button class="secondary"
-onclick="forgotPassword()">SAHAU PASSWORD?</button>
-
+<button class="secondary" onclick="forgotPassword()">SAHAU PASSWORD?</button>
 <p class="message" id="loginMsg"></p>
 </div>
 
 <div class="card hidden" id="recoveryBox">
 <h2>BADILISHA PASSWORD</h2>
-<input id="newPassword" type="password"
-placeholder="Password mpya">
+<input id="newPassword" type="password" placeholder="Password mpya">
 <button onclick="updatePassword()">HIFADHI PASSWORD</button>
 <p class="message" id="recoveryMsg"></p>
 </div>
@@ -95,35 +57,33 @@ placeholder="Password mpya">
 <div class="card">
 <h2>ONGEZA MECHI</h2>
 
-<input id="competition"
-placeholder="Ligi / Mashindano">
-
-<input id="home"
-placeholder="Timu ya nyumbani">
-
-<input id="away"
-placeholder="Timu ya ugenini">
+<input id="competition" placeholder="Ligi / Mashindano">
+<input id="home" placeholder="Timu ya nyumbani">
+<input id="away" placeholder="Timu ya ugenini">
 
 <label>Tarehe na muda wa mechi</label>
 <input id="date" type="datetime-local">
 
-<select id="market">
-<option value="1X2">1X2</option>
-<option value="Over 2.5">Over 2.5</option>
-<option value="Under 2.5">Under 2.5</option>
-<option value="Both Teams To Score">Both Teams To Score</option>
-<option value="Double Chance">Double Chance</option>
-<option value="Other">Other</option>
-</select>
+<h3>ODDS ZA 1X2</h3>
 
-<input id="selection"
-placeholder="Prediction / Chaguo">
+<div class="odds-grid">
+<div class="odds-box">
+<label>1 - Nyumbani</label>
+<input id="odd1" type="number" step="0.01" placeholder="1.27">
+</div>
 
-<input id="odds" type="number"
-step="0.01" placeholder="Odds">
+<div class="odds-box">
+<label>X - Sare</label>
+<input id="oddX" type="number" step="0.01" placeholder="5.24">
+</div>
+
+<div class="odds-box">
+<label>2 - Ugenini</label>
+<input id="odd2" type="number" step="0.01" placeholder="9.71">
+</div>
+</div>
 
 <button onclick="addMatch()">HIFADHI MECHI</button>
-
 <p class="message" id="addMsg"></p>
 </div>
 
@@ -155,7 +115,7 @@ async function login(){
  const password=document.getElementById("password").value;
  const msg=document.getElementById("loginMsg");
 
- if(!email || !password){
+ if(!email||!password){
   msg.innerText="Weka email na password.";
   return;
  }
@@ -194,17 +154,10 @@ async function checkAdmin(){
 
  if(error){
   msg.innerText="Tatizo la database: "+error.message;
-  document.getElementById("app").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
   return;
  }
 
- if(!data){
-  msg.innerText="Profile ya akaunti hii haijapatikana.";
-  return;
- }
-
- if(data.is_admin!==true){
+ if(!data||data.is_admin!==true){
   msg.innerText="Akaunti hii haina ruhusa ya Admin.";
   await db.auth.signOut();
   return;
@@ -227,8 +180,7 @@ async function forgotPassword(){
  }
 
  const {error}=await db.auth.resetPasswordForEmail(email,{
-  redirectTo:window.location.origin+
-  window.location.pathname
+  redirectTo:window.location.origin+window.location.pathname
  });
 
  msg.innerText=error?
@@ -245,9 +197,7 @@ async function updatePassword(){
   return;
  }
 
- const {error}=await db.auth.updateUser({
-  password:password
- });
+ const {error}=await db.auth.updateUser({password});
 
  if(error){
   msg.innerText="Tatizo: "+error.message;
@@ -264,16 +214,22 @@ async function addMatch(){
  const home=document.getElementById("home").value.trim();
  const away=document.getElementById("away").value.trim();
  const date=document.getElementById("date").value;
- const market=document.getElementById("market").value;
- const selection=document.getElementById("selection").value.trim();
- const odds=parseFloat(document.getElementById("odds").value);
 
- if(!competition||!home||!away||!date||!selection||!odds||odds<=1){
-  msg.innerText="Jaza taarifa zote. Odds lazima iwe zaidi ya 1.";
+ const odd1=parseFloat(document.getElementById("odd1").value);
+ const oddX=parseFloat(document.getElementById("oddX").value);
+ const odd2=parseFloat(document.getElementById("odd2").value);
+
+ if(!competition||!home||!away||!date){
+  msg.innerText="Jaza taarifa zote za mechi.";
   return;
  }
 
- msg.innerText="Inahifadhi mechi...";
+ if(![odd1,oddX,odd2].every(x=>Number.isFinite(x)&&x>1)){
+  msg.innerText="Weka odds zote tatu, kila moja iwe zaidi ya 1.";
+  return;
+ }
+
+ msg.innerText="Inahifadhi mechi na odds...";
 
  const {data:match,error:matchError}=await db
  .from("matches")
@@ -291,29 +247,25 @@ async function addMatch(){
   return;
  }
 
+ const tips=[
+  {match_id:match.id,market:"1X2",selection:"1",odds:odd1,is_published:false},
+  {match_id:match.id,market:"1X2",selection:"X",odds:oddX,is_published:false},
+  {match_id:match.id,market:"1X2",selection:"2",odds:odd2,is_published:false}
+ ];
+
  const {error:tipError}=await db
  .from("tips")
- .insert([{
-  match_id:match.id,
-  market:market,
-  selection:selection,
-  odds:odds,
-  is_published:false
- }]);
+ .insert(tips);
 
  if(tipError){
   msg.innerText="Mechi imehifadhiwa lakini odds hazijahifadhiwa: "+tipError.message;
   return;
  }
 
- msg.innerText="Mechi na odds zimehifadhiwa!";
+ msg.innerText="Mechi na odds zote tatu zimehifadhiwa vizuri!";
 
- document.getElementById("competition").value="";
- document.getElementById("home").value="";
- document.getElementById("away").value="";
- document.getElementById("date").value="";
- document.getElementById("selection").value="";
- document.getElementById("odds").value="";
+ ["competition","home","away","date","odd1","oddX","odd2"]
+ .forEach(id=>document.getElementById(id).value="");
 
  loadMatches();
 }
